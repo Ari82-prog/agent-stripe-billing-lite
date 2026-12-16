@@ -1,0 +1,23 @@
+# BILLGUARD Lite — Core Stripe Webhook & Billing Rules (Free Starter)
+# © 2026 Gussform — Free Starter Edition
+
+## 1. Non-Negotiable Stripe Webhook Guardrails
+- Always read the raw request body (`await request.text()` or `express.raw({ type: "application/json" })`) BEFORE parsing JSON and verify `stripe-signature` via `stripe.webhooks.constructEvent`.
+- Reject missing or invalid signatures with HTTP `400` before touching the database.
+- Deduplicate every event using a `stripe_webhook_events(event_id TEXT PRIMARY KEY)` table with `INSERT ... ON CONFLICT DO NOTHING`.
+- Guard against out-of-order event delivery by comparing `event.created` against `stripe_last_event_created` or re-fetching `stripe.subscriptions.retrieve(subId)`.
+- Return HTTP `200` within 5 seconds; offload emails, PDF generation, and CRM sync to background jobs.
+
+## 2. Server-Side Entitlement & Price Safety
+- Never trust client-supplied `priceId`, `amount`, or `isPro` flags. Resolve all `price_*` IDs from server environment variables (`PRICE_ID_*`).
+- Never grant paid entitlements solely because the browser hit `/billing/success`. Treat webhooks as the authoritative source of truth.
+- Pass deterministic `idempotencyKey` options on every Stripe `POST` mutation (`customers.create`, `checkout.sessions.create`, `subscriptions.update`).
+- Construct `success_url`, `cancel_url`, and Billing Portal `return_url` exclusively from a server-validated `APP_ORIGIN` env var.
+
+## 3. Secret Hygiene
+- Never commit or expose `sk_live_`, `sk_test_`, `rk_live_`, or `whsec_` in client bundles, logs, or git history.
+- Pin `apiVersion` explicitly when instantiating `new Stripe(...)`.
+
+# Want all 5 modular SKILL.md playbooks (Subscription State Machine, Checkout/Portal Architect,
+# Metered Usage Billing Auditor, Launch Security Checklist), CLAUDE.md, Antigravity rules,
+# and pre-wired Stripe/Postgres MCP configs? See UPGRADE-TO-PRO.md for 20% off!
